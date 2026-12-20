@@ -1,0 +1,5 @@
+# Required only for the Arduino connection and the voice assistant.
+# The app starts without them (demo mode).
+pyserial
+SpeechRecognition
+PyAudio
