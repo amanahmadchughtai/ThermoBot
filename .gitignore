@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.thermobot/
+*.db
+*.db-wal
+*.db-shm
+settings.json
+.idea/
+.vscode/
