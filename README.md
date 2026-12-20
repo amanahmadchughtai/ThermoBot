@@ -4,9 +4,14 @@
 
 ThermoBot reads a thermistor with an Arduino Uno, raises a local alarm (LCD, LEDs, buzzer) and streams every reading to a laptop application. The laptop stores everything in a local SQLite database, shows a live dashboard, answers questions by voice in **English and Urdu**, and uses classic **Design and Analysis of Algorithms (DAA)** techniques, all written from scratch, to analyse the data.
 
+> **Course project for two subjects:** *Artificial Intelligence* (voice assistant, natural-language understanding of spoken questions in English and Urdu) and *Design and Analysis of Algorithms* (all analysis done with algorithms written from scratch).
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ## Features
+
+**AI side:** wake-word voice assistant, paraphrase-tolerant question understanding (rules + spell repair + edit-distance matching), spoken alerts, early-warning prediction.
+**DAA side:** see the Algorithms section below.
 
 - Live temperature in °C and °F with a gauge, history chart and alarm list
 - Alarm limit that can be changed from the laptop (stored in the Arduino EEPROM, 1 °C hysteresis)
