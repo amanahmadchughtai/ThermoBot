@@ -1,11 +1,11 @@
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 venv/
-.thermobot/
-*.db
-*.db-wal
-*.db-shm
-settings.json
-.idea/
 .vscode/
+.idea/
+# local data and large model files
+*.db
+*.gguf
+*.csv
+!ai/*.jsonl
