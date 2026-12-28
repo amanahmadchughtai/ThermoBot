@@ -1,0 +1,2 @@
+FROM ./thermobot.gguf
+PARAMETER temperature 0.2

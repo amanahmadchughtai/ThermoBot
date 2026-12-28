@@ -1,107 +1,148 @@
 # ThermoBot
 
-**An Arduino and Python temperature monitor that talks, thinks and remembers.**
+[![CI](https://github.com/amanahmadchughtai/ThermoBot/actions/workflows/ci.yml/badge.svg)](https://github.com/amanahmadchughtai/ThermoBot/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![Arduino](https://img.shields.io/badge/Arduino-Uno-00979D)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-ThermoBot reads a thermistor with an Arduino Uno, raises a local alarm (LCD, LEDs, buzzer) and streams every reading to a laptop application. The laptop stores everything in a local SQLite database, shows a live dashboard, answers questions by voice in **English and Urdu**, and uses classic **Design and Analysis of Algorithms (DAA)** techniques, all written from scratch, to analyse the data.
+**ThermoBot is an AI-assisted temperature monitor.** An Arduino reads a thermistor and sends the temperature to a Python desktop app over USB. The app draws a live dashboard, stores every reading, raises an alarm at a configurable limit, predicts when the limit will be reached, and answers questions by voice (English and Urdu) or by text.
 
-> **Course project for two subjects:** *Artificial Intelligence* (voice assistant, natural-language understanding of spoken questions in English and Urdu) and *Design and Analysis of Algorithms* (all analysis done with algorithms written from scratch).
+Built as a 5th-semester university project (Design and Analysis of Algorithms, Artificial Intelligence).
 
-![Dashboard](docs/screenshots/dashboard.png)
+![ThermoBot dashboard](docs/images/dashboard.png)
 
 ## Features
 
-**AI side:** wake-word voice assistant, paraphrase-tolerant question understanding (rules + spell repair + edit-distance matching), spoken alerts, early-warning prediction.
-**DAA side:** see the Algorithms section below.
+- **Live dashboard**: temperature gauge, trend, today's low/high/average, history graph (1 min to 24 h) and alarm log.
+- **Alarm**: buzzer and red LED on the Arduino. Turns on at the limit and off 1 °C below it, so it does not flicker. The limit (30-60 °C) is saved in the Arduino's EEPROM.
+- **Prediction (LSTM)**: forecasts the temperature 15, 30 and 60 seconds ahead and estimates when the limit will be crossed.
+- **Voice and text assistant**: wake word, English and Urdu speech recognition, spoken answers, and a typed question box.
+- **Offline LLM**: a fine-tuned small language model (Qwen2.5-0.5B, LoRA) answers open questions through [Ollama](https://ollama.com). It is optional; without it the rule-based assistant still works.
+- **Data**: every reading is stored in SQLite, with CSV export.
+- **Algorithms**: Merge Sort, Edit Distance, Dijkstra with a min-heap and Activity Selection are implemented from scratch and used inside the app (see below).
 
-- Live temperature in °C and °F with a gauge, history chart and alarm list
-- Alarm limit that can be changed from the laptop (stored in the Arduino EEPROM, 1 °C hysteresis)
-- Spoken warnings and a voice assistant (wake word "Hey ThermoBot"), tolerant to different wording and speech errors
-- Early warning: rise rate, predicted time to reach the limit, sensor-error detection
-- **Permanent storage** (SQLite): readings and alarms survive restarts of the laptop and the hardware
-- Analytics for 1 hour, today, 24 hours, 7 days or all data: statistics, percentiles, time above limit, hottest period
-- CSV and HTML report export, optional email and WhatsApp alerts (keys stay on your computer)
-- Dark and light theme
-- An **Algorithms** page where every algorithm can be run, visualised and benchmarked live
+## How it works
 
-## Algorithms
+```
+ 10k NTC thermistor ──► Arduino Uno ──USB serial (9600 baud)──► Python app (tkinter)
+                         │  LCD, LEDs, buzzer                      │  dashboard, SQLite
+                         │  limit saved in EEPROM                  │  LSTM forecast
+                         ◄──── "L:45.0" (set limit) ───────────────┤  voice + text assistant
+                                                                   └─ optional LLM via Ollama
+```
 
-All algorithms are in [`app/daa_algorithms.py`](app/daa_algorithms.py) and use no built-in sort, `bisect`, `heapq` or graph library. Built-ins are used only as a reference in the tests.
+The Arduino sends one line per second:
 
-| Task in ThermoBot | Algorithm | Time | Used in |
-|---|---|---|---|
-| Order the temperature log | Merge sort, Quick sort (3-way, random pivot) | O(n log n) | Analytics, statistics, voice answers |
-| Range queries ("how many readings between 33 and 36 °C?") | Binary search (lower/upper bound) | O(log n) | Analytics, chart hover |
-| Hottest continuous period of the day | Divide and conquer maximum subarray | O(n log n) | Analytics, voice |
-| Understand mis-heard voice commands | Edit distance (dynamic programming) | O(m·p) | Voice assistant |
-| Shortest escape route on a room map | Dijkstra with a binary min-heap | O((V+E) log V) | Escape route page |
-| Schedule overlapping spoken alerts | Greedy activity selection | O(n log n) | Alert speaker |
+```
+T:24.3,A:0,L:40.0     T = temperature (°C), A = alarm (0/1), L = alarm limit (°C)
+```
 
-More detail with simple explanations: [docs/ALGORITHMS.md](docs/ALGORITHMS.md).
+### Hardware
 
-### Measured results
+| Part | Pin |
+|---|---|
+| 10k NTC thermistor (with 10k resistor to GND) | A0 |
+| Green LED (temperature safe) | 8 |
+| Red LED (temperature too high) | 9 |
+| Buzzer | 12 |
+| 16x2 LCD (RS, E, D4-D7) | 2, 3, 4, 5, 6, 7 |
 
-Run `python app/daa_benchmark.py` to reproduce (1,000 to 100,000 readings; random, sorted and reverse data).
+Use USB power only. Sketch: [`arduino/temp_monitor/temp_monitor.ino`](arduino/temp_monitor/temp_monitor.ino).
 
-| Sorting random data | Range query | Voice commands |
+## Quick start
+
+Requires Windows, Python 3.12 and (for the real device) the Arduino.
+
+```bash
+git clone https://github.com/amanahmadchughtai/ThermoBot.git
+cd ThermoBot
+py -3.12 -m pip install -r requirements.txt
+```
+
+**Demo mode (no Arduino needed):**
+
+```bash
+py -3.12 temp_monitor.py --demo
+```
+
+**With the Arduino:** upload the sketch with the Arduino IDE, plug in the USB cable, then run
+
+```bash
+py -3.12 temp_monitor.py
+```
+
+The app connects to the serial port automatically. Voice features need a microphone and an internet connection (speech recognition uses Google's service). Typing questions works offline.
+
+### Optional: local LLM
+
+The 530 MB model file is not stored in this repository. To create it:
+
+1. Open [`ai/ThermoBot_LLM_Finetune_Colab.ipynb`](ai/ThermoBot_LLM_Finetune_Colab.ipynb) in Google Colab (T4 GPU).
+2. Upload `ai/thermobot_llm_train.jsonl` and `ai/thermobot_llm_val.jsonl` and run all cells. It downloads `thermobot.gguf`.
+3. Put `thermobot.gguf` in the project folder, install Ollama and run `ollama create thermobot -f Modelfile`.
+
+Details: [`ai/README.md`](ai/README.md).
+
+## AI models
+
+| Model | Task | Details |
 |---|---|---|
-| ![Sorting](docs/charts/c_sort_random.png) | ![Search](docs/charts/c_search.png) | ![Accuracy](docs/charts/c_accuracy.png) |
+| LSTM (24 hidden units) | Forecast temperature 15/30/60 s ahead | Input: last 60 s. Trained in PyTorch with `train_lstm.py` (real readings when available, otherwise simulated heating/cooling data). Runs in the app with NumPy only (`lstm_predict.py`). |
+| Qwen2.5-0.5B-Instruct + LoRA | Answer open questions about the live readings | 810 training and 90 validation examples (synthetic, generated with templates). Converted to GGUF, served by Ollama on CPU. |
 
-Voice accuracy was measured on 46 phrases that are all deliberately mis-spelled or mis-heard: exact keyword matching understood 4 (9 %), edit distance understood 44 (96 %). On clean speech both work; the gain is tolerance to errors.
+Both datasets are synthetic, so the validation results describe the simulated data, not every real room. The language model is small and can still give odd answers; the app tries its rule-based answers first and passes the live readings and limit to the model with every question.
 
-## Screenshots
+## Algorithms (DAA)
 
-| Analytics | Escape route (Dijkstra) |
-|---|---|
-| ![Analytics](docs/screenshots/analytics.png) | ![Route](docs/screenshots/lab_route.png) |
-| **Sorting lab** | **Assistant** |
-| ![Sorting](docs/screenshots/lab_sort.png) | ![Assistant](docs/screenshots/assistant.png) |
+All algorithms are written from scratch in [`daa_algorithms.py`](daa_algorithms.py), without `sorted()`, `list.sort()` or `heapq`, so their running time can be measured fairly.
 
-## Hardware
+| Algorithm | Technique | Used for | Time | Space |
+|---|---|---|---|---|
+| Merge Sort | Divide and conquer | Ordering the temperature log | O(n log n) | O(n) |
+| Edit Distance | Dynamic programming | Fixing mis-heard voice commands | O(m·p) | O(min(m, p)) |
+| Dijkstra + binary min-heap | Greedy on a graph | Shortest escape route avoiding hot rooms | O((V+E) log V) | O(V+E) |
+| Activity Selection | Greedy | Choosing spoken alerts that do not overlap | O(n log n) | O(n) |
 
-| Part | Connection |
-|---|---|
-| Arduino Uno | USB to the laptop (power and serial, 9600 baud) |
-| 10k NTC thermistor + 10k resistor | Voltage divider to `A0` |
-| 16x2 LCD | `D2` RS, `D3` E, `D4` to `D7` data |
-| Green LED / Red LED / Buzzer | `D8` / `D9` / `D12` |
+Insertion sort and an array-based Dijkstra are included as baselines. Run the checks and benchmarks:
 
-Upload [`arduino/temp_monitor/temp_monitor.ino`](arduino/temp_monitor/temp_monitor.ino) with the Arduino IDE. Power the board from USB only.
-
-The Arduino sends one line per second, e.g. `T:24.3,A:0,L:40.0` (temperature, alarm flag, limit) or `E:1` for a sensor error, and accepts `L:45.0` to change the alarm limit (30 to 60 °C).
-
-## Quick start (Windows)
-
-1. Install **Python 3.12** and the Arduino IDE.
-2. Install the optional packages: `py -3.12 -m pip install -r requirements.txt`
-3. Run without hardware (simulated data): `py -3.12 app/temp_monitor.py --demo`
-4. Run with the Arduino connected: `py -3.12 app/temp_monitor.py`
-
-If Windows blocks the `.bat` files from the internet, start the app from a terminal as shown above.
-
-Data is stored in `%USERPROFILE%\.thermobot\thermobot.db`. Email and WhatsApp settings are stored in `%USERPROFILE%\.thermobot\settings.json` on your machine only and are never part of the code.
-
-## Project layout
-
-```
-app/        Python application (UI, core logic, database, algorithms, tests, benchmark)
-arduino/    Arduino firmware
-docs/       Screenshots, charts and algorithm notes
+```bash
+py -3.12 test_daa.py
+py -3.12 daa_benchmark.py
 ```
 
-## Tests
+## Project structure
 
 ```
-python app/test_daa.py
+ThermoBot/
+├── temp_monitor.py          entry point
+├── thermobot_core.py        serial link, alarm logic, assistant, LSTM + LLM calls
+├── thermobot_store.py       SQLite storage
+├── ui_app.py, ui_pages.py,  tkinter interface
+│   ui_kit.py, ui_lab.py
+├── daa_algorithms.py        the four algorithms (+ baselines)
+├── daa_benchmark.py         timing benchmarks
+├── test_daa.py              algorithm tests
+├── lstm_predict.py          LSTM inference (NumPy)
+├── train_lstm.py            LSTM training (PyTorch)
+├── lstm_weights.npz         trained LSTM weights
+├── Modelfile                Ollama model definition
+├── arduino/                 Arduino sketch
+├── ai/                      LLM fine-tuning notebook and dataset
+└── docs/                    guides (PDF) and screenshots
 ```
-
-checks every algorithm against a trusted reference (sorts against `sorted()`, bounds against `bisect`, edit distance against a reference implementation, activity selection against a brute-force optimum, and more).
 
 ## Limitations
 
-- One sensor in one place: the room map used for the escape route and alert scheduling is a **simulation** that demonstrates the algorithms.
-- Speech recognition uses an online service, so the voice assistant needs internet. Monitoring, alarms, storage and analysis work offline.
-- The voice output uses the Windows speech engine.
-- A 10k NTC with the Beta model is accurate to about one degree unless calibrated.
+- One sensor only. The building map used for the escape route is a simulation; the algorithm itself is real.
+- E-mail and WhatsApp alerts are implemented but have not been tested live.
+- The thermistor is not calibrated against a reference thermometer.
+- Speech recognition needs internet access.
+
+## Team
+
+- Aman Ahmad
+- Alishba Abrar
+- Syed Ahmad Abbas Abdi
 
 ## License
 
