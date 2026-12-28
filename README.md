@@ -140,9 +140,8 @@ ThermoBot/
 
 ## Team
 
-- Aman Ahmad
-- Alishba Abrar
-- Syed Ahmad Abbas Abdi
+- [Aman Ahmad Chughtai](https://www.linkedin.com/in/aman-ahmad-chughtai-103a68417/)
+- [Alishba Abrar](https://www.linkedin.com/in/alishba-abrar-83879b32a/)
 
 ## License
 
